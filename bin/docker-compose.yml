@@ -1,0 +1,15 @@
+services:
+  usuariosapi-db:
+   image: postgres:16
+   container_name: usersapi-postgres
+   restart: always
+   ports:
+    - "5434:5432"
+   environment:
+    POSTGRES_DB: usersapi
+    POSTGRES_USER: usersapi_user
+    POSTGRES_PASSWORD: usersapi_password
+   volumes:
+    - usersapi-db-data:/var/lib/postgresql/data
+volumes:
+ usersapi-db-data:

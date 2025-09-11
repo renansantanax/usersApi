@@ -1,6 +1,5 @@
 package br.dev.sant.user_api.handlers;
 
-import java.nio.file.AccessDeniedException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -12,6 +11,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
 
+import br.dev.sant.user_api.exceptions.AccessDeniedException;
 import br.dev.sant.user_api.exceptions.EmailAlreadyRegisteredException;
 import br.dev.sant.user_api.exceptions.UsernameAlreadyRegisteredException;
 
@@ -67,7 +67,7 @@ public class GlobalExceptionHandler {
 	
 	
 	@ExceptionHandler(AccessDeniedException.class)
-	public ResponseEntity<Map<String, Object>> handleAcessoNegadoException(
+	public ResponseEntity<Map<String, Object>> handleAccessDeniedException(
 			AccessDeniedException exception,
 			WebRequest request
 			) {
