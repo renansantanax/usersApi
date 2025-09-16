@@ -1,0 +1,14 @@
+# Etapa 1: build com Maven
+FROM maven:3.9.9-eclipse-temurin-21 AS builder
+WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
+
+# Etapa 2: imagem final com JDK
+FROM eclipse-temurin:21-jdk
+WORKDIR /app
+# copia o jar gerado do builder e renomeia para app.jar
+COPY --from=builder /app/target/*.jar app.jar
+EXPOSE 8082
+ENTRYPOINT ["java", "-jar", "app.jar"]

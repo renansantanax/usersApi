@@ -8,10 +8,12 @@ import org.springframework.stereotype.Service;
 
 import br.dev.sant.user_api.components.CryptoComponent;
 import br.dev.sant.user_api.components.JwtTokenComponent;
+import br.dev.sant.user_api.components.RabbitMQProducerComponent;
 import br.dev.sant.user_api.dtos.AuthenticateUserRequest;
 import br.dev.sant.user_api.dtos.AuthenticateUserResponse;
 import br.dev.sant.user_api.dtos.CreateUserRequest;
 import br.dev.sant.user_api.dtos.CreateUserResponse;
+import br.dev.sant.user_api.dtos.UserMessage;
 import br.dev.sant.user_api.entities.User;
 import br.dev.sant.user_api.exceptions.AccessDeniedException;
 import br.dev.sant.user_api.exceptions.EmailAlreadyRegisteredException;
@@ -28,7 +30,8 @@ public class UserServiceImpl implements UserService {
 	
 	@Autowired CryptoComponent cryptoComponent;
 	@Autowired JwtTokenComponent jwtTokenComponent;
-
+	@Autowired RabbitMQProducerComponent mqProducerComponent;
+	
 	@Override
 	public CreateUserResponse createUser(CreateUserRequest request) {
 		
@@ -45,6 +48,14 @@ public class UserServiceImpl implements UserService {
 		user.setPassword(cryptoComponent.getSHA256(request.getPassword()));
 		
 		userRepository.save(user);
+		
+		var userMessage = new UserMessage();
+		userMessage.setName(user.getName());
+		userMessage.setUsername(user.getUsername());
+		userMessage.setEmail(user.getEmail());
+		userMessage.setCreatedAt(LocalDateTime.now());
+		
+		mqProducerComponent.send(userMessage);
 		
 		var response = new CreateUserResponse();
 		

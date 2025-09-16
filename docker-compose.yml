@@ -1,15 +1,65 @@
 services:
   usuariosapi-db:
-   image: postgres:16
-   container_name: usersapi-postgres
-   restart: always
-   ports:
-    - "5434:5432"
-   environment:
-    POSTGRES_DB: usersapi
-    POSTGRES_USER: usersapi_user
-    POSTGRES_PASSWORD: usersapi_password
-   volumes:
-    - usersapi-db-data:/var/lib/postgresql/data
+    image: postgres:16
+    container_name: usersapi-postgres
+    restart: always
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: usersapi
+      POSTGRES_USER: usersapi_user
+      POSTGRES_PASSWORD: usersapi_password
+    volumes:
+      - usuariosapi-db-data:/var/lib/postgresql/data
+
+  usuariosapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: usuariosapi-app
+    depends_on:
+      - usuariosapi-db
+      - rabbitmq
+      - mailhog
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://usuariosapi-db:5432/usersapi
+      SPRING_DATASOURCE_USERNAME: usersapi_user
+      SPRING_DATASOURCE_PASSWORD: usersapi_password
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
+      JWT_SECRET: 37eda45a-0c72-425c-a6c6-e750eefddc27
+      JWT_EXPIRATION: 3600000
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      SPRING_MAIL_HOST: mailhog
+      SPRING_MAIL_PORT: 1025
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: always
+    ports:
+      - "5672:5672"   # Porta usada pelas apps
+      - "15672:15672" # Painel de admin (http://localhost:15672)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: mailhog
+    restart: always
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
- usersapi-db-data:
+  usuariosapi-db-data:
+  rabbitmq_data:
