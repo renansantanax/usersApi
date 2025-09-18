@@ -23,9 +23,9 @@ public class DataLoader implements ApplicationRunner {
 			roleRepository.save(role);
 		}
 		
-		if(!roleRepository.existsByName("Operator")) {
+		if(!roleRepository.existsByName("User")) {
 			var role = new Role();
-			role.setName("Operator");
+			role.setName("User");
 			roleRepository.save(role);
 		}
 

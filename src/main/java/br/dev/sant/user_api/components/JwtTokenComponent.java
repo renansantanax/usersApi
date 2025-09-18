@@ -5,56 +5,61 @@ import java.util.Date;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 
 @Component
 public class JwtTokenComponent {
 
-	/*
-	 * Lendo o valor da chave secreta para criptografar os TOKENS JWT
-	 */
-	@Value("${jwt.secret}")
-	private String secret;
+    @Value("${jwt.secret}")
+    private String secret;
 
-	/*
-	 * Lendo o valor do tempo de expiração dos TOKENS
-	 */
-	@Value("${jwt.expiration}")
-	private Long expiration;
+    @Value("${jwt.expiration}")
+    private Long expiration;
 
-	/*
-	 * Método para retornar o tempo de expiração dos TOKENS
-	 */
-	public Date getExpirationDate() {
-		var dataAtual = new Date();
-		return new Date(dataAtual.getTime() + expiration);
-	}
+    // retorna data de expiração a partir de agora
+    public Date getExpirationDate() {
+        return new Date(System.currentTimeMillis() + expiration);
+    }
 
-	/*
-	 * Método para gerar e retornar os TOKENS JWT
-	 */
-	public String generateToken(String email, String role) {
+    // gera um token JWT com subject = email e claim = role
+    public String generateToken(String email, String role) {
+        return Jwts.builder()
+                .setSubject(email)
+                .claim("role", role)
+                .setIssuedAt(new Date())
+                .setExpiration(getExpirationDate())
+                .signWith(SignatureAlgorithm.HS256, secret)
+                .compact();
+    }
 
-		var expirationDate = getExpirationDate();
+    // extrai todas as claims do token
+    private Claims getClaims(String token) {
+        return Jwts.parser()
+                .setSigningKey(secret)
+                .parseClaimsJws(token)
+                .getBody();
+    }
 
-		return Jwts.builder().setSubject(email)
-				/*
-				 * identificação do usuário para o qual o token foi gerado
-				 */
-				.claim("role", role)
+    // pega o email (subject) do token
+    public String getUsernameFromToken(String token) {
+        return getClaims(token).getSubject();
+    }
 
-				// nome do perfil do usuário
-				.setIssuedAt(new Date())
+    // pega a role salva no token
+    public String getRoleFromToken(String token) {
+        return getClaims(token).get("role", String.class);
+    }
 
-				// data e hora da geração do token
-				.setExpiration(expirationDate)
-
-				// data e hora que o token expira
-				.signWith(SignatureAlgorithm.HS256, secret)
-
-				// criptografando a chave do token
-				.compact();
-	}
-
+    // verifica se o token está válido (assinatura e expiração)
+    public boolean validateToken(String token) {
+        try {
+            Claims claims = getClaims(token);
+            Date expirationDate = claims.getExpiration();
+            return expirationDate.after(new Date());
+        } catch (Exception e) {
+            return false;
+        }
+    }
 }
